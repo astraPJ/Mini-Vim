@@ -18,7 +18,28 @@ void NormalModeParser::AppendCountDigit(std::size_t digit) {
 
 EditorAction NormalModeParser::Feed(KeyEvent key) {
     if (key.code_ == KeyCode::Escape) {
-        //Esc 也会取消尚未完成的数字前缀,Normal 下没有其他动作.
+        //Esc 也会取消尚未完成的数字前缀和 g 前缀,Normal 下没有其他动作.
+        pending_g_ = false;
+        count_.reset();
+        return {};
+    }
+
+    if (pending_g_) {
+        //第一个 g 已经消费,第二个键不再按独立的 Normal 命令解释.
+        pending_g_ = false;
+        if (key.code_ == KeyCode::Character) {
+            switch (key.value_) {
+            case 'g':
+                return ConsumeMotion(Motion::GotoFirstLine);
+            case 'e':
+                return ConsumeMotion(Motion::WordEndBackward);
+            case 'E':
+                return ConsumeMotion(Motion::BigWordEndBackward);
+            default:
+                break;
+            }
+        }
+        //g 后面接了不支持的前缀:取消整条命令并丢弃这个键,不能让它变成新命令.
         count_.reset();
         return {};
     }
@@ -49,6 +70,24 @@ EditorAction NormalModeParser::Feed(KeyEvent key) {
             return ConsumeMotion(Motion::FirstNonBlank);
         case '$':
             return ConsumeMotion(Motion::LineEnd);
+        case 'G':
+            return ConsumeMotion(Motion::GotoLastLine);
+        case 'g':
+            //g 本身不是完整动作,先保留 count 并等待第二个键.
+            pending_g_ = true;
+            return {};
+        case 'w':
+            return ConsumeMotion(Motion::WordForward);
+        case 'e':
+            return ConsumeMotion(Motion::WordEnd);
+        case 'b':
+            return ConsumeMotion(Motion::WordBackward);
+        case 'W':
+            return ConsumeMotion(Motion::BigWordForward);
+        case 'E':
+            return ConsumeMotion(Motion::BigWordEnd);
+        case 'B':
+            return ConsumeMotion(Motion::BigWordBackward);
         //进入 Insert 模式的两种方式:i在字符前,a在字符后
         case 'i':
             return ConsumeCommand(ActionKind::InsertBefore);
@@ -61,8 +100,7 @@ EditorAction NormalModeParser::Feed(KeyEvent key) {
             break;
         }
 
-        //未绑定的字符会取消尚未完成的命令.这里先只实现无前缀的单键命令,
-        //后续接入 operator/g 前缀时,需要把对应前缀保留下来而不是在这里清空.
+        //未绑定的字符会取消尚未完成的 count.
         count_.reset();
         return {};
     }

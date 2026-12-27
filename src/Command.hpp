@@ -27,19 +27,19 @@ enum class ActionKind {
 //EditorAction是在NormalMode下我们的Editor真正收到的指令,在Editor中会根据传入的Action的不同让各模块做出对应的处理
 struct EditorAction {
     ActionKind kind_{ActionKind::None};
-    std::optional<Motion> motion_{};//当kind_ = Move时,motion_才有意义,在Basic中表示移动方向(Motion的定义你可以右键跳转查看)
+    std::optional<Motion> motion_{};//当kind_ = Move时,motion_才有意义,表示要执行的移动命令
     //nullopt 表示没有输入 count,动作按一次执行;有值表示用户显式输入过 count.
     //不要把缺省值预先填成 1:后面的 G、% 等命令需要区分"没有 count"和"1G".
     std::optional<Count> count_{};
     //EditorAction和ActionKind分层设计是为了可扩展性,Basic部分的命令都是单个按键,但在Advanced部分中你会遇到多按键命令的情况,
     //这时候就会遇到按键的pending,比如dw,你可以先构造一个EditorAction存储kind_=Delete,等用户输入motion后令motion=w.
-    //在Advanced部分中你很可能需要添加新的字段,比如std::optional<Count> count_{};
+    //以后接入 operator 时还需要在这里携带 operator、是否等待第二个 operator 等状态.
 };
 
 
 class NormalModeParser {
-//这个类用来处理用户按键的输入,对于Basic部分,每传入一个key你都可以让它生成一个完整的EditorAction(因为我们目前只支持单按键指令)
-//在Advanced部分你很可能需要给已有接口添加多按键的逻辑/添加新的接口
+//这个类用来处理用户按键的输入.它现在是有状态的:数字键累积 count,g 需要等待第二个键.
+//一个 Feed 可能返回空动作(正在等待命令完成),也可能返回一个完整的 EditorAction.
 public:
 //把用户传入的新的key喂给parser,从parser生成当前的EditorAction,稍后转给Editor执行
 //这是核心接口,适合扩展和沿用
@@ -48,6 +48,8 @@ public:
 private:
     //正在输入、尚未交给动作的数字前缀;nullopt 表示目前没有正在累积的 count.
     std::optional<Count> count_{};
+    //已经收到第一个 g,正在等待组成 gg、ge 或 gE 的第二个键.
+    bool pending_g_{false};
 
     void AppendCountDigit(std::size_t digit);
     EditorAction ConsumeMotion(Motion motion);

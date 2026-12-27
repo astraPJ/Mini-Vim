@@ -9,6 +9,7 @@ Window保存光标位置和正文的可见区域,根据Buffer的行数和行长�
 #include "Buffer.hpp"
 #include "Types.hpp"
 
+#include <optional>
 
 namespace sjtu {
 
@@ -24,7 +25,7 @@ class Window {
 public:
     void Resize(ScreenSize terminal_size);
 
-    void ApplyMotion(const Buffer& buffer, Motion motion, std::size_t count = 1);
+    void ApplyMotion(const Buffer& buffer, Motion motion, std::optional<Count> count = std::nullopt);
 
     void EnsureCursorVisible(const Buffer& buffer);
 
@@ -42,6 +43,7 @@ private:
     void MoveToFirstColumn(const Buffer& buffer);
     void MoveToFirstNonBlank(const Buffer& buffer);
     void MoveToLineEnd(const Buffer& buffer, std::size_t count);
+    void MoveToLine(const Buffer& buffer, std::optional<Count> count, bool default_to_last_line);
 
     Position cursor_{}; //Buffer中的光标位置
     Viewport viewport_{}; //正文可见区域及其滚动偏移

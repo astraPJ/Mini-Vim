@@ -108,7 +108,7 @@ void Editor::Execute(const EditorAction& action) {
     case ActionKind::Move:
         //交给Window吧
         if (action.motion_.has_value()) {
-            window_.ApplyMotion(buffer_, *action.motion_, action.count_.value_or(1));
+            window_.ApplyMotion(buffer_, *action.motion_, action.count_);
         }
         return;
     case ActionKind::InsertBefore:

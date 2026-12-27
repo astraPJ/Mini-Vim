@@ -51,6 +51,16 @@ enum class Motion {
     FirstColumn,     // 0
     FirstNonBlank,   // ^
     LineEnd,         // $
+    GotoFirstLine,   // gg: 无 count 到首行;有 count 到第 count 行
+    GotoLastLine,    // G: 无 count 到末行;有 count 到第 count 行
+    WordForward,     // w
+    WordEnd,         // e
+    WordBackward,    // b
+    WordEndBackward, // ge
+    BigWordForward,     // W
+    BigWordEnd,         // E
+    BigWordBackward,    // B
+    BigWordEndBackward, // gE
 };
 
 } // namespace sjtu
